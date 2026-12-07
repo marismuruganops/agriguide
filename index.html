@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriAssist - Smart Farming</title>
+    
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" />
+</head>
+<body>
+
+    <header>
+        <div class="logo">
+            <h1 data-i18n="app_title">AgriAssist</h1>
+        </div>
+        <div class="language-toggle">
+            <button id="btn-en" class="active">EN</button>
+            <button id="btn-ta">தமிழ்</button>
+        </div>
+    </header>
+
+    <main class="dashboard">
+        
+        <!-- LEFT COLUMN -->
+        <section class="left-panel">
+            <h2 data-i18n="recommend_title">Recommended Crops</h2>
+            <form id="crop-form">
+                <div class="input-group">
+                    <label data-i18n="soil_type">Soil Type</label>
+                    <select id="soil">
+                        <option value="clay" data-i18n="opt_clay">Clay</option>
+                        <option value="sandy" data-i18n="opt_sandy">Sandy</option>
+                        <option value="loamy" data-i18n="opt_loamy">Loamy</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label data-i18n="season">Season</label>
+                    <select id="season">
+                        <option value="kharif" data-i18n="opt_kharif">Kharif (Monsoon)</option>
+                        <option value="rabi" data-i18n="opt_rabi">Rabi (Winter)</option>
+                        <option value="summer" data-i18n="opt_summer">Summer</option>
+                    </select>
+                </div>
+                
+                <div class="input-group">
+                    <label data-i18n="soil_img_label">Upload Soil Photo (Optional)</label>
+                    <div id="upload-area" class="upload-box">
+                        <p data-i18n="upload_hint">Click or drag an image here</p>
+                        <input type="file" id="soil-image" accept="image/*" hidden>
+                    </div>
+                    
+                    <!-- Image Preview -->
+                    <img id="image-preview" src="" alt="Soil Preview" class="hidden">
+                    
+                    <!-- Permanent AI Result Box -->
+                    <div id="ai-result-box" class="hidden" style="margin-top: 10px; padding: 10px; background-color: #e8f5e9; border-left: 4px solid #2d6a4f; border-radius: 4px; font-size: 0.9rem;">
+                        <strong>🤖 AI Result:</strong> <span id="ai-soil-type"></span> (<span id="ai-confidence"></span>% confidence)
+                    </div>
+                    
+                    <!-- Reset Button -->
+                    <button type="button" id="btn-reset-image" class="hidden" style="margin-top: 10px; background: none; border: 1px solid #2d6a4f; color: #2d6a4f; padding: 5px 10px; border-radius: 4px; cursor: pointer; width: 100%;">Upload a different image</button>
+                </div>
+
+                <button type="button" id="btn-get-recommendation" class="primary-btn" data-i18n="btn_recommend">
+                    Get Recommendations
+                </button>
+            </form>
+
+            <div id="recommendation-result" class="hidden">
+                <h3 data-i18n="top_crops">Top Crops for You:</h3>
+                <ul id="crop-list"></ul>
+            </div>
+        </section>
+
+        <!-- MIDDLE COLUMN -->
+        <section class="middle-panel">
+            <h2 data-i18n="field_map">Field Location & Health Map</h2>
+            <p style="font-size: 0.9em; color: #666; margin-bottom: 10px;" data-i18n="draw_hint">
+                Use the polygon tool (⬟) on the map to outline your field.
+            </p>
+            <div id="map"></div>
+            <div style="display: flex; gap: 10px;">
+                <button id="btn-draw-field" class="primary-btn" data-i18n="btn_draw" style="flex: 1;">Draw Your Field</button>
+                <button id="btn-analyze-health" class="primary-btn" data-i18n="btn_analyze" style="flex: 1; background-color: #d97706;">Analyze Health</button>
+            </div>
+        </section>
+
+        <!-- RIGHT COLUMN -->
+        <section class="right-panel">
+            <h2 data-i18n="field_summary">Field Summary</h2>
+            <div class="summary-card">
+                <p id="land-area-display"><strong data-i18n="land_area">Land Area:</strong> -- acres</p>
+                <p><strong data-i18n="water_req">Water Requirement:</strong> -- mm</p>
+                <p><strong data-i18n="yield_est">Yield Estimate:</strong> -- kg</p>
+            </div>
+            
+            <button id="btn-allocate" class="primary-btn" style="background-color: #1b4332; margin-top: 15px;" data-i18n="btn_allocate">
+                Smart Land Allocation
+            </button>
+
+            <div class="warning-box">
+                <p data-i18n="warning_text">Note: Data is based on current inputs. For precise results, please add soil test values.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- LAND ALLOCATION MODAL -->
+    <div id="allocation-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-btn" id="close-modal">&times;</span>
+            <h2 data-i18n="allocation_title">Smart Land Allocation</h2>
+            <p data-i18n="allocation_desc">Based on your field area, here is the suggested crop division and seed requirement:</p>
+            
+            <table class="allocation-table">
+                <thead>
+                    <tr>
+                        <th data-i18n="th_crop">Crop</th>
+                        <th data-i18n="th_area">Area (Acres)</th>
+                        <th data-i18n="th_seed">Seed Req. (kg)</th>
+                    </tr>
+                </thead>
+                <tbody id="allocation-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
+    <script src="js/translations.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
